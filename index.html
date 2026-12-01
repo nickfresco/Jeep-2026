@@ -183,7 +183,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:500}
 <div class="card panel" style="margin-top:16px"><h3>Metodología</h3><div id="metodo"></div></div>
 </section>
 
-<footer>ALTA Comunicación para Stellantis · Jeep Chile · Informe de solo lectura · Fuentes: grilla de clipping STELLANTIS - Grilla PR CH v25, One Pagers de Commander y Renegade, y comentarios públicos en Instagram, Facebook y TikTok · Datos actualizados al <span id="upd"></span></footer>
+<footer>ALTA Comunicación para Stellantis · Jeep Chile · Informe de solo lectura · Fuentes: grilla de clipping STELLANTIS - Grilla PR CH v25, One Pagers de Commander y Renegade, y comentarios públicos en Instagram, Facebook, TikTok y YouTube · Documento actualizado el <span id="upd"></span> · Datos de clipping al <span id="upd2"></span></footer>
 </div>
 <div class="tip" id="tip"></div>
 <script>
@@ -198,7 +198,7 @@ const sw=k=>`<span class="sw" style="background:${COL[k]}"></span>`;
 const PUBFIX={'Motor Fem':'Motorfem','Carmotor':'Car Motor'};[...D.comments,...D.td.com].forEach(c=>{if(PUBFIX[c.pub])c.pub=PUBFIX[c.pub]});
 const users=D.comments.filter(c=>c.a==='Usuario');
 const dd=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
-$('upd').textContent='18/11/2026';
+$('upd').textContent='01/12/2026';$('upd2').textContent='18/11/2026';
 const tip=$('tip');function showTip(e,h){tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-340)+'px';tip.style.top=(e.clientY+14)+'px'}function hideTip(){tip.style.display='none'}
 // tabs
 const TABS=[['resumen','Resumen ejecutivo'],['media','Media Intelligence'],['testdrives','Pruebas de manejo'],['social','Social Listening'],['mensajes','Message Tracking'],['learnings','LEARNINGS']];
