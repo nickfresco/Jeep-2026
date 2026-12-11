@@ -51,6 +51,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:0}
 .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);margin-left:6px}
 .tag.val{background:#fff6e5;border-color:#f0d39a;color:var(--warn)}
+.hb{margin:0 0 12px}.hb .t{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:4px}.hb .t b{font-weight:600}.hb .t span{color:var(--muted);white-space:nowrap}.hb .bar{display:flex;height:12px;background:#efeeea;border-radius:3px;overflow:hidden}.hb .bar i{display:block;height:100%}.hb .pc{font-weight:700;font-size:15px;min-width:44px;display:inline-block}
 .find{border-left:4px solid var(--accent);padding:14px 16px;background:var(--panel);border-radius:0 4px 4px 0}
 .find .big{font:400 44px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em}
 .find .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
@@ -103,10 +104,12 @@ details summary{cursor:pointer;color:var(--accent);font-weight:500}
 <div class="eyebrow">Resumen ejecutivo</div>
 <h2>Cuatro lanzamientos, dos formatos</h2>
 <p class="lead">Commander y Renegade se lanzaron con evento para prensa. Grand Cherokee y Compass Blackhawk llegaron por comunicado, como lanzamientos digitales.</p>
-<div class="card"><h3>Tabla comparativa</h3><p class="sub">Campaña completa (notas previas, del día de evento o comienzo de gestión y posteriores). Los KPIs del público se calculan solo con comentarios de usuarios.</p><div id="tblResumen"></div></div>
-<div class="grid g2" style="margin-top:16px">
-<div class="card"><h3>Tono de medios vs. tono del público</h3><p class="sub">Porcentaje de notas positivas en la grilla frente al porcentaje de comentarios negativos de usuarios.</p><div class="legend"><span><span class="sw" style="background:var(--pos)"></span>Notas positivas (clipping)</span><span><span class="sw" style="background:var(--neg)"></span>Comentarios negativos (público)</span></div><div class="chart" id="chGap"></div></div>
-<div class="card"><h3>Primeros 7 y 14 días de cobertura</h3><p class="sub">Notas publicadas en los primeros 7 y 14 días desde el día de evento o comienzo de gestión. Permite comparar los lanzamientos con el mismo tiempo de cobertura, aunque hayan ocurrido en fechas distintas.</p><div id="tblWin"></div></div>
+<div class="card"><h3>Tabla comparativa</h3><p class="sub">Campaña completa. El tono de usuarios considera solo comentarios en publicaciones de medios y creadores; se excluye la cuenta @jeepchile.</p><div id="tblResumen"></div></div>
+<div class="card" style="margin-top:16px"><h3>Tono en prensa y tono de usuarios en redes</h3><p class="sub">Porcentaje de notas positivas en la grilla frente al porcentaje de comentarios negativos de usuarios en publicaciones de medios y creadores (sin @jeepchile).</p><div class="legend"><span><span class="sw" style="background:var(--pos)"></span>Notas positivas (prensa)</span><span><span class="sw" style="background:var(--neg)"></span>Comentarios negativos (usuarios en redes)</span></div><div class="chart" id="chGap" style="max-width:720px"></div></div>
+<div class="filters" style="margin-top:22px"><label>Lanzamiento<select id="fR_l"></select></label></div>
+<div class="grid g2">
+<div class="card"><h3>Qué mensajes llegaron a la prensa</h3><p class="sub" id="subMsgR"></p><div id="barsMsg"></div></div>
+<div class="card"><h3>De qué hablan los usuarios en redes</h3><p class="sub" id="subSocR"></p><div class="legend"><span><span class="sw" style="background:var(--neg)"></span>Negativo</span><span><span class="sw" style="background:var(--neu)"></span>Neutro</span><span><span class="sw" style="background:var(--pos)"></span>Positivo</span></div><div id="barsSoc"></div></div>
 </div>
 <h3 style="margin:26px 0 10px">Hallazgos clave</h3>
 <div class="grid g3" id="findings"></div>
@@ -198,7 +201,7 @@ const sw=k=>`<span class="sw" style="background:${COL[k]}"></span>`;
 const PUBFIX={'Motor Fem':'Motorfem','Carmotor':'Car Motor'};[...D.comments,...D.td.com].forEach(c=>{if(PUBFIX[c.pub])c.pub=PUBFIX[c.pub]});
 const users=D.comments.filter(c=>c.a==='Usuario');
 const dd=s=>{const [y,m,d]=s.split('-');return d+'/'+m+'/'+y};
-$('upd').textContent='01/12/2026';$('upd2').textContent='18/11/2026';
+$('upd').textContent='11/12/2026';$('upd2').textContent='18/11/2026';
 const tip=$('tip');function showTip(e,h){tip.innerHTML=h;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-340)+'px';tip.style.top=(e.clientY+14)+'px'}function hideTip(){tip.style.display='none'}
 // tabs
 const TABS=[['resumen','Resumen ejecutivo'],['media','Media Intelligence'],['testdrives','Pruebas de manejo'],['social','Social Listening'],['mensajes','Message Tracking'],['learnings','LEARNINGS']];
@@ -210,10 +213,14 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1)));go(location
 const tot=ORDER.reduce((a,k)=>a+D.launches[k].kpi.notas,0);
 $('heroP').textContent=`Comparación de los cuatro lanzamientos de Jeep en Chile durante 2026. Suman ${tot} notas en la grilla de clipping y ${users.length} comentarios de usuarios clasificados a mano. Los medios hablaron en tono positivo o neutro, mientras que en el público predominaron los comentarios negativos.`;
 // summary table
-function sentStats(k){const u=users.filter(c=>c.l===k);return {n:u.length,neg:u.filter(c=>c.s==='Negativo').length,pos:u.filter(c=>c.s==='Positivo').length}}
-(function(){let h='<table><thead><tr><th>Lanzamiento</th><th>Formato</th><th>Día de evento o comienzo de gestión</th><th class="num">Notas</th><th class="num">Permanentes / historias</th><th class="num">Medios</th><th class="num">% Tier 1</th><th class="num">% tono positivo clipping</th><th class="num">Comentarios de usuarios</th><th class="num">% negativos del público</th></tr></thead><tbody>';
-ORDER.forEach(k=>{const L=D.launches[k],K=L.kpi,s=sentStats(k);h+=`<tr><td>${sw(k)}<b>${N(k)}</b></td><td>${L.tipo==='Evento'?'Evento':'Digital (comunicado)'}</td><td>${dd(L.d0)}</td><td class="num">${K.notas}</td><td class="num">${K.perm} / ${K.hist}</td><td class="num">${K.medios}</td><td class="num">${Math.round(K.pt1)}%</td><td class="num">${Math.round(K.ppos)}%</td><td class="num">${s.n}</td><td class="num">${s.n?pct(s.neg,s.n)+'%':'—'}${s.n<10?' <span class="tag val">muestra mínima</span>':''}</td></tr>`});
-h+='</tbody></table><p class="small">Ninguna nota de los cuatro lanzamientos tiene tono negativo en la grilla. Las notas que no son positivas están marcadas como neutras. Commander coincide con su One Pager en notas, medios, impresiones y retorno. Renegade tiene 134 registros frente a 131 del One Pager, porque se sumaron 3 notas después de su versión final.</p>';$('tblResumen').innerHTML=h})();
+const usersM=users.filter(c=>c.pub!=='@jeepchile');
+function sentStats(k){const u=usersM.filter(c=>c.l===k);return {n:u.length,neg:u.filter(c=>c.s==='Negativo').length,pos:u.filter(c=>c.s==='Positivo').length}}
+const MSG_APPLIES={'Espacio y familia (7 plazas / 3 filas)':['commander','grandcherokee'],'Easter eggs':['renegade','blackhawk'],'Performance y deportividad':['blackhawk'],'Legado e ícono':['renegade','grandcherokee']};
+const msgAp=(m,k)=>!MSG_APPLIES[m]||MSG_APPLIES[m].includes(k);
+(function(){let h='<table><thead><tr><th>Lanzamiento</th><th>Formato</th><th class="num">Notas</th><th class="num">Medios</th><th class="num">Tono prensa<br><span class="small">% positivo</span></th><th class="num">Tono usuarios en redes<br><span class="small">% negativo</span></th><th>Mensajes que más llegaron a prensa</th></tr></thead><tbody>';
+ORDER.forEach(k=>{const L=D.launches[k],K=L.kpi,s=sentStats(k);const top=D.msgs.filter(m=>msgAp(m,k)&&L.msg[m].n>0).map(m=>[m,L.msg[m].n]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([m,n])=>`${m} <b>${pct(n,K.notas)}%</b>`).join('<br>');
+h+=`<tr><td>${sw(k)}<b>${N(k)}</b></td><td>${L.tipo==='Evento'?'Evento':'Digital (comunicado)'}</td><td class="num">${K.notas}</td><td class="num">${K.medios}</td><td class="num">${Math.round(K.ppos)}%</td><td class="num">${s.n?pct(s.neg,s.n)+'%':'—'} <span class="small">(n=${s.n})</span>${s.n<10?' <span class="tag val">muestra mínima</span>':''}</td><td class="small" style="line-height:1.5">${top||'—'}</td></tr>`});
+h+='</tbody></table><p class="small">Ninguna nota de los cuatro lanzamientos tiene tono negativo en la grilla; las que no son positivas están marcadas como neutras. Los mensajes se detectan por palabras clave en titulares y descripciones de la grilla, y el porcentaje es sobre el total de notas del lanzamiento.</p>';$('tblResumen').innerHTML=h})();
 // gap chart
 (function(){const W=560,H=250,m={l:150,r:40,t:10,b:20},bh=16;let s=`<svg viewBox="0 0 ${W} ${H}">`;const x=v=>m.l+(W-m.l-m.r)*v/100;
 [0,25,50,75,100].forEach(v=>{s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${x(v)}" y="${H-4}" text-anchor="middle">${v}%</text>`});
@@ -223,20 +230,33 @@ s+=`<rect x="${m.l}" y="${y}" width="${Math.max(2,x(K.ppos)-m.l)}" height="${bh}
 s+=`<rect x="${m.l}" y="${y+bh+3}" width="${Math.max(2,x(neg)-m.l)}" height="${bh}" rx="4" fill="var(--neg)" data-t="${N(k)}<br>Comentarios negativos ${Math.round(neg)}% de ${st.n}"/><text x="${x(neg)+6}" y="${y+bh+15}">${st.n?Math.round(neg)+'%':'—'}</text>`});
 s+='</svg>';$('chGap').innerHTML=s;bindTips('chGap')})();
 function bindTips(id){$(id).querySelectorAll('[data-t]').forEach(el=>{el.addEventListener('mousemove',e=>showTip(e,el.dataset.t));el.addEventListener('mouseleave',hideTip)})}
-// windows
-(function(){let h='<table><thead><tr><th>Lanzamiento</th><th class="num">Notas 7 días</th><th class="num">Medios 7 días</th><th class="num">Notas 14 días</th><th class="num">Medios 14 días</th><th class="num">% Tier 1 (14 días)</th></tr></thead><tbody>';ORDER.forEach(k=>{const a=D.launches[k].kpi7,b=D.launches[k].kpi14;h+=`<tr><td>${sw(k)}${N(k)}</td><td class="num">${a.notas}</td><td class="num">${a.medios}</td><td class="num">${b.notas}</td><td class="num">${b.medios}</td><td class="num">${Math.round(b.pt1)}%</td></tr>`});h+='</tbody></table><p class="small">Cada ventana incluye el día de evento o comienzo de gestión. Compass Blackhawk no registra notas el día del comunicado (6/03). Sus primeras notas son del 8/03.</p>';$('tblWin').innerHTML=h})();
+
+// resumen: mensajes en prensa y conversación en redes
+(function(){const sel=$('fR_l');sel.innerHTML='<option value="">Los cuatro lanzamientos</option>'+ORDER.map(k=>`<option value="${k}">${N(k)}</option>`).join('');
+const SKIP=['General (emojis y saludos)','Fuera de tema'];
+function row(lbl,right,segs){return `<div class="hb"><div class="t"><b>${lbl}</b><span>${right}</span></div><div class="bar">${segs}</div></div>`}
+function draw(){const v=sel.value,ks=v?[v]:ORDER;
+const notas=ks.reduce((a,k)=>a+D.launches[k].kpi.notas,0);
+const M=D.msgs.map(m=>{const ap=ks.filter(k=>msgAp(m,k));const n=ap.reduce((a,k)=>a+D.launches[k].msg[m].n,0),b=ap.reduce((a,k)=>a+D.launches[k].kpi.notas,0);return {m,n,b,p:b?100*n/b:0,ap:ap.length}}).filter(x=>x.ap).sort((a,b)=>b.p-a.p);
+$('subMsgR').textContent=`Porcentaje de notas que mencionan cada mensaje en titular o descripción. Base: ${notas} notas${v?' de '+N(v):''}.`;
+$('barsMsg').innerHTML=M.map(x=>row(x.m,`<span class="pc" style="color:var(--ink)">${Math.round(x.p)}%</span> ${x.n} de ${x.b}`,`<i style="width:${x.p}%;background:${x.p>0?'#4f5c33':'transparent'}"></i>`)).join('')+'<p class="small">Garantía y origen de fabricación no están entre los mensajes medidos en la grilla. Para incluirlos hay que leer el cuerpo de las notas.</p>';
+const U=usersM.filter(c=>ks.includes(c.l)),UT=U.filter(c=>!SKIP.includes(c.t));
+const T=[...new Set(UT.map(c=>c.t))].map(t=>{const u=UT.filter(c=>c.t===t);return {t,n:u.length,neg:u.filter(c=>c.s==='Negativo').length,neu:u.filter(c=>c.s==='Neutro').length,pos:u.filter(c=>c.s==='Positivo').length}}).sort((a,b)=>b.n-a.n);
+const base=U.length;
+$('subSocR').textContent=`Porcentaje de comentarios de usuarios por tema, en publicaciones de medios y creadores (sin @jeepchile). Base: ${base} comentarios${v?' de '+N(v):''}; ${base-UT.length} son saludos, emojis o fuera de tema y no se grafican.`;
+$('barsSoc').innerHTML=T.length?T.map(x=>row(x.t,`<span class="pc" style="color:var(--ink)">${pct(x.n,base)}%</span> ${x.n} coment. · ${pct(x.neg,x.n)}% neg.`,['neg','neu','pos'].map(s=>`<i style="width:${100*x[s]/base}%;background:var(--${s})"></i>`).join(''))).join(''):'<p class="small">Sin comentarios para esta selección.</p>'}
+sel.onchange=draw;draw()})();
 // findings
 const S=Object.fromEntries(ORDER.map(k=>[k,sentStats(k)]));
-const gcMotor=users.filter(c=>c.l==='grandcherokee'&&c.t==='Motor y desempeño').length;
+const SA=Object.fromEntries(ORDER.map(k=>{const u=users.filter(c=>c.l===k);return [k,{n:u.length,neg:u.filter(c=>c.s==='Negativo').length}]}));
+const gcMotor=usersM.filter(c=>c.l==='grandcherokee'&&c.t==='Motor y desempeño').length;
 const jc=users.filter(c=>c.pub==='@jeepchile'),jcNeg=jc.filter(c=>c.s==='Negativo').length;
 const md=users.filter(c=>c.pub!=='@jeepchile'),mdNeg=md.filter(c=>c.s==='Negativo').length;
-const plat=users.filter(c=>c.t.startsWith('Plataforma')).length;
+const plat=usersM.filter(c=>c.t.startsWith('Plataforma')).length;
 const F=[
-[`${D.launches.commander.kpi.notas+D.launches.renegade.kpi.notas} vs ${D.launches.grandcherokee.kpi.notas+D.launches.blackhawk.kpi.notas}`,'Notas con evento frente a notas digitales','El evento multiplica la cobertura',`Commander y Renegade suman ${D.launches.commander.kpi.notas+D.launches.renegade.kpi.notas} notas, con ${D.launches.commander.kpi.medios} y ${D.launches.renegade.kpi.medios} medios. Grand Cherokee y Blackhawk, lanzados por comunicado, llegan a ${D.launches.grandcherokee.kpi.notas+D.launches.blackhawk.kpi.notas}. Cerca de 4 de cada 10 notas de los eventos son historias de Instagram.`],
+[`${D.launches.commander.kpi.notas+D.launches.renegade.kpi.notas} vs ${D.launches.grandcherokee.kpi.notas+D.launches.blackhawk.kpi.notas}`,'Notas con evento frente a notas digitales','El evento multiplica la cobertura',`Commander y Renegade suman ${D.launches.commander.kpi.notas+D.launches.renegade.kpi.notas} notas, con ${D.launches.commander.kpi.medios} y ${D.launches.renegade.kpi.medios} medios. Grand Cherokee y Blackhawk, lanzados por comunicado, llegan a ${D.launches.grandcherokee.kpi.notas+D.launches.blackhawk.kpi.notas}. `],
 [`${Math.round(D.launches.grandcherokee.kpi.ppos)}% / ${pct(S.grandcherokee.neg,S.grandcherokee.n)}%`,'Grand Cherokee, notas positivas / comentarios negativos','La mayor brecha entre medios y público',`La prensa replicó el comunicado del Grand Cherokee con tono positivo, pero el público lo recibió con la proporción más alta de críticas. ${gcMotor} de sus ${S.grandcherokee.n} comentarios hablan del cambio al motor 2.0 turbo y de la despedida del V6 y el V8.`],
-[`${pct(jcNeg,jc.length)}% vs ${pct(mdNeg,md.length)}%`,'Negativos en @jeepchile frente a posts de medios','La crítica está en los posts de los medios',`Ninguno de los ${jc.length} comentarios de usuarios en @jeepchile es negativo. En los posts de medios y creadores, ${pct(mdNeg,md.length)}% lo es. El monitoreo y la respuesta tienen que mirar las cuentas de Autocosmos, Rutamotor y Chileautos, además de la propia.`],
-[`${plat}`,'Comentarios sobre plataforma compartida','"Un Fiat con emblema Jeep" se repite en tres lanzamientos',`La idea de que los modelos comparten base con Fiat o Stellantis aparece en Commander, Renegade y Grand Cherokee. En Renegade es el tema más comentado si se dejan fuera los mensajes genéricos, seguido por el precio y la calidad.`],
-[`${D.launches.grandcherokee.kpi.pt1>0?Math.round(D.launches.grandcherokee.kpi.pt1):0}%`,'Tier 1 en Grand Cherokee','El lanzamiento digital quedó en medios de menor alcance',`Solo ${Math.round(D.launches.grandcherokee.kpi.pt1)}% de las notas del Grand Cherokee son Tier 1, frente a ${Math.round(D.launches.commander.kpi.pt1)}% en Commander y ${Math.round(D.launches.renegade.kpi.pt1)}% en Renegade. Blackhawk llega a ${Math.round(D.launches.blackhawk.kpi.pt1)}%, y sus notas Tier 1 son justamente las que no estaban en la grilla.`]];
+[`${plat}`,'Comentarios sobre plataforma compartida','"Un Fiat con emblema Jeep" se repite en tres lanzamientos',`La idea de que los modelos comparten base con Fiat o Stellantis aparece en Commander, Renegade y Grand Cherokee. En Renegade es el tema más comentado si se dejan fuera los mensajes genéricos, seguido por el precio y la calidad.`]];
 $('findings').innerHTML=F.map(f=>`<div class="find"><div class="big">${f[0]}</div><div class="lbl">${f[1]}</div><h3>${f[2]}</h3><p>${f[3]}</p></div>`).join('');
 // curves
 function drawCurve(){const mode=$('curveMode').value;const W=1000,H=300,m={l:40,r:20,t:14,b:30};const x0=-7,x1=30;const X=d=>m.l+(W-m.l-m.r)*(d-x0)/(x1-x0);
@@ -353,7 +373,7 @@ $('quotes').innerHTML=`<p class="small">${Q.length} comentarios</p>`+Q.map(c=>`<
 $('fS_clear').onclick=()=>{['fS_l','fS_p','fS_s','fS_t','fS_m'].forEach(id=>$(id).value='');drawSocial()};drawSocial();
 // where
 (function(){let h='<table><thead><tr><th>Lanzamiento</th><th class="num">@jeepchile</th><th class="num">% neg.</th><th class="num">Medios y creadores</th><th class="num">% neg.</th></tr></thead><tbody>';ORDER.forEach(k=>{const a=users.filter(c=>c.l===k&&c.pub==='@jeepchile'),b=users.filter(c=>c.l===k&&c.pub!=='@jeepchile');h+=`<tr><td>${sw(k)}${N(k)}</td><td class="num">${a.length}</td><td class="num">${a.length?pct(a.filter(c=>c.s==='Negativo').length,a.length)+'%':'—'}</td><td class="num">${b.length}</td><td class="num">${b.length?pct(b.filter(c=>c.s==='Negativo').length,b.length)+'%':'—'}</td></tr>`});
-h+=`</tbody></table><p class="small">En Grand Cherokee, ${users.filter(c=>c.l==='grandcherokee'&&c.pub==='Rutamotor'&&c.p==='Instagram').length} de ${S.grandcherokee.n} comentarios provienen de un solo post de Rutamotor en Instagram. El resultado describe esa conversación más que a toda la audiencia del modelo.</p>`;$('tblWhere').innerHTML=h})();
+h+=`</tbody></table><p class="small">En Grand Cherokee, ${users.filter(c=>c.l==='grandcherokee'&&c.pub==='Rutamotor'&&c.p==='Instagram').length} de ${SA.grandcherokee.n} comentarios provienen de un solo post de Rutamotor en Instagram. El resultado describe esa conversación más que a toda la audiencia del modelo.</p>`;$('tblWhere').innerHTML=h})();
 // topics heat
 (function(){const rows=TEMAS.map(t=>({t,v:ORDER.map(k=>{const u=users.filter(c=>c.l===k&&c.t===t);return [u.length,u.filter(c=>c.s==='Negativo').length]})})).map(r=>({...r,tot:r.v.reduce((a,b)=>a+b[0],0)})).sort((a,b)=>b.tot-a.tot);
 const max=Math.max(...rows.flatMap(r=>r.v.map(v=>v[0])));
